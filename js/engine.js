@@ -169,8 +169,8 @@
     r.goal = num((opt.goals || {})[opt.month]);
     r.goalDiff = r.goal - r.profit; // >0 sotto l'obiettivo
     r.goalPct = r.goal ? Math.max(0, r.profit) / r.goal : 0;
-    r.inGrossPaid = sum(inM, "grossPaid"); r.outGrossPaid = sum(outM, "grossPaid");
-    r.prevInGross = sum(inP, "grossPaid"); r.prevOutGross = sum(outP, "grossPaid");
+    r.inGrossPaid = sum(inM, "grossPaid"); r.outGrossPaid = sum(outM, "gross");
+    r.prevInGross = sum(inP, "grossPaid"); r.prevOutGross = sum(outP, "gross");
     r.profitGross = r.inGrossPaid - r.outGrossPaid;
     const daily = (v, n) => (n ? v / n : null);
     r.inDaily = daily(r.inNet, wdElapsed); r.outDaily = daily(r.outNet, wdElapsed);
@@ -191,7 +191,7 @@
     r.days = [];
     for (let d = m0; d <= m1; d = E.addDays(d, 1)) {
       const a = sum(inM.filter((t) => t.date === d), "net"), b = sum(outM.filter((t) => t.date === d), "net");
-      const ag = sum(inM.filter((t) => t.date === d), "grossPaid"), bg = sum(outM.filter((t) => t.date === d), "grossPaid");
+      const ag = sum(inM.filter((t) => t.date === d), "grossPaid"), bg = sum(outM.filter((t) => t.date === d), "gross");
       r.days.push({ date: d, inNet: a, outNet: b, profit: a - b, inGross: ag, outGross: bg, profitGross: ag - bg, workday: E.isWorkday(d, opt.wd) });
     }
     r.scheduledMonth = O.filter((t) => !t.paid && inRange(t.date, m0, m1)).sort((a, b) => a.date.localeCompare(b.date));
