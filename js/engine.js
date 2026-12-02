@@ -25,16 +25,16 @@
   /* ---------- Riga: netto / IVA / IVA detraibile ---------- */
   // ctx: { vat: {id:{pct,manual}}, ded: {id:pct} }
   E.calcTx = function (t, ctx) {
-    const P = t.paid ? 1 : 0, g = num(t.gross);
+    const P = (t.paid || (t.type === "out" && !!t.invoiceId)) ? 1 : 0, g = num(t.gross);
     const v = ctx.vat[t.vatId] || { pct: 0, manual: false };
     const base = v.manual ? g - num(t.vatManual) : g / (1 + num(v.pct));
     if (t.type === "in") {
       const net = P * base;
-      return { net, vat: (g - net) * P, ded: 0, grossPaid: P * g, vatTheo: g - base };
+      return { net, vat: (g - net) * P, ded: 0, grossPaid: (t.paid ? 1 : 0) * g, vatTheo: g - base };
     }
     const dedPct = num(ctx.ded[t.dedId]);
     const net = base * P;
-    return { net, vat: (g - net) * P, ded: (g - net) * dedPct * P, grossPaid: g * P, vatTheo: (g - base) * dedPct };
+    return { net, vat: (g - net) * P, ded: (g - net) * dedPct * P, grossPaid: g * (t.paid ? 1 : 0), vatTheo: (g - base) * dedPct };
   };
   /* IVA in fattura: arrotonda al centesimo. Da imponibile (netto → IVA + lordo) o da totale (scorporo). */
   E.roundCent = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
