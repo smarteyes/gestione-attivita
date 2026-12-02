@@ -298,7 +298,7 @@ window.GA = window.GA || {};
           const txs = col("transactions");
           const rem = remOf(inv);
           if (rem > 0.004) {
-            inv.txId = putTx(txs, baseRec(inv, rem, false, inv.dueDate || inv.invoiceDate, inv.accountId), u, inv.txId);
+            inv.txId = putTx(txs, baseRec(inv, rem, false, inv.invoiceDate || inv.dueDate, inv.accountId), u, inv.txId);
             write("transactions", txs);
           } else if (inv.txId) {
             const t = txs.find((x) => x.id === inv.txId);
@@ -335,7 +335,7 @@ window.GA = window.GA || {};
               const pid = putTx(txs, baseRec(inv, amount, true, date, accountId), u, null);
               inv.payTxIds = [inv.payTxIds, pid].filter(Boolean).join(",").replace(/^,|,$/g, "");
               inv.paidAmount = Math.round((num(inv.paidAmount) + amount) * 100) / 100;
-              inv.txId = putTx(txs, baseRec(inv, remOf(inv), false, inv.dueDate || inv.invoiceDate, inv.accountId), u, inv.txId);
+              inv.txId = putTx(txs, baseRec(inv, remOf(inv), false, inv.invoiceDate || inv.dueDate, inv.accountId), u, inv.txId);
               inv.status = "open";
             }
             write("transactions", txs);
