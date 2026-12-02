@@ -520,6 +520,16 @@
     const rate = { id, name: E.zeroVatName(lang), pct: 0 };
     return { rates: list.concat([rate]), rate, created: true };
   };
+  E.ensureTenVatRate = function (rates, lang) {
+    const list = rates || [];
+    const found = list.find((r) => r && !r.manual && Math.abs(num(r.pct) - 0.1) < 1e-9);
+    if (found) return { rates: list, rate: found, created: false };
+    const ids = new Set(list.map((r) => r.id));
+    let id = "v10", n = 0;
+    while (ids.has(id)) id = "v10-" + (++n);
+    const rate = { id, name: ({ it: "IVA 10%", en: "VAT 10%", zh: "增值税 10%" }[lang] || "IVA 10%"), pct: 0.1 };
+    return { rates: list.concat([rate]), rate, created: true };
+  };
   /* Aliquota del canale chiusura: K = "Cash" | "Pos" | "Unpaid". */
   E.closingVatId = function (book, K, rates) {
     const b = book || {}, list = rates || [];
@@ -552,6 +562,34 @@
       return Object.assign({}, t, { vatId, vatManual: 0 });
     });
     return { transactions, changed };
+  };
+  /* GA v24: Contanti/POS sempre IVA 10%, Altro incasso sempre IVA 0%.
+     Aggiorna anche tutte le chiusure storiche; idempotente. */
+  E.migrateClosingVatV24 = function (book, rates, txs, opt) {
+    opt = opt || {};
+    const lang = opt.lang || "it";
+    const ten = E.ensureTenVatRate(rates || [], lang);
+    const zero = E.ensureZeroVatRate(ten.rates, lang);
+    const b = Object.assign({}, book || {}, {
+      closingVatCash: ten.rate.id,
+      closingVatPos: ten.rate.id,
+      closingVatUnpaid: zero.rate.id
+    });
+    const can = opt.canEdit || (() => true);
+    let changed = 0;
+    const transactions = (txs || []).map((t) => {
+      if (!t || !t.closing) return t;
+      const vatId = t.closing === "cash" || t.closing === "pos" ? ten.rate.id
+        : t.closing === "unpaid" ? zero.rate.id : "";
+      if (!vatId || (t.vatId === vatId && !t.vatManual) || !can(t)) return t;
+      changed++;
+      return Object.assign({}, t, { vatId, vatManual: 0 });
+    });
+    return {
+      book: b, rates: zero.rates, transactions, changed,
+      bookChanged: ["closingVatCash", "closingVatPos", "closingVatUnpaid"].some((k) => (book || {})[k] !== b[k]),
+      ratesChanged: ten.created || zero.created
+    };
   };
 
   /* ---------- Fatture da pagare ---------- */
