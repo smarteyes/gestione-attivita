@@ -401,6 +401,19 @@ window.GA = window.GA || {};
         }
         return { transactions: nTx, book: !!(isAdmin && applied.bookChanged), vat: !!(isAdmin && applied.createdRate) };
       },
+      migrateClosingVatV24: async () => {
+        const u = reqU();
+        if (u.role !== "admin" || !GA.engine || !GA.engine.migrateClosingVatV24) return { transactions: 0, book: false, vat: false };
+        const b = book() || {}, rates0 = col("vatRates"), txs = col("transactions");
+        const m = GA.engine.migrateClosingVatV24(b, rates0, txs, { lang: b.lang || (GA.i18n && GA.i18n.lang) || "it", canEdit: (t) => own(u, t) });
+        if (m.ratesChanged) write("vatRates", m.rates);
+        if (m.bookChanged) write("book", m.book);
+        if (m.changed) {
+          const stamped = m.transactions.map((t, i) => (txs[i] && t !== txs[i]) ? Object.assign({}, t, { updatedAt: now(), updatedBy: u.id }) : t);
+          write("transactions", stamped);
+        }
+        return { transactions: m.changed, book: m.bookChanged, vat: m.ratesChanged };
+      },
       migrateImportedToBankV21: async () => {
         const u = reqU();
         if (u.role !== "admin" || !GA.engine || !GA.engine.planImportedCashToBank) return { n: 0, gross: 0 };
@@ -564,6 +577,7 @@ window.GA = window.GA || {};
       book: W(core.book),
       migrateClosingV13: wrap(core.migrateClosingV13, true),
       migrateClosingV14: wrap(core.migrateClosingV14, true),
+      migrateClosingVatV24: wrap(core.migrateClosingVatV24, true),
       migrateImportedToBankV21: wrap(core.migrateImportedToBankV21, true),
       migrateEnsureOtherAccountV22: wrap(core.migrateEnsureOtherAccountV22, true),
       migrateClosingUnpaidAccountV23: wrap(core.migrateClosingUnpaidAccountV23, true),
