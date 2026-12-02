@@ -343,7 +343,6 @@
   function matchOrders(orders, opt) {
     opt = opt || {};
     const txs = (opt.transactions || []).filter((t) => t && t.type === "out" && t.paid && !t.invoiceId);
-    const imported = new Set((opt.importedIds || []).map((x) => String(x)));
     const used = new Set();
     const byRef = Object.create(null);
     txs.forEach((t) => {
@@ -373,9 +372,6 @@
       if (alreadyTx) {
         used.add(alreadyTx.id);
         return { order: o, selected: false, action: "skip", existing: { kind: "imported", id: alreadyTx.id, label: alreadyTx.desc || o.id, date: alreadyTx.date } };
-      }
-      if (imported.has(o.id)) {
-        return { order: o, selected: false, action: "skip", existing: { kind: "imported", id: "", label: o.id, date: o.date } };
       }
       if (cancelled) {
         return { order: o, selected: false, action: "skip", existing: null };
