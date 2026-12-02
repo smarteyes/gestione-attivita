@@ -203,6 +203,10 @@ window.GA = window.GA || {};
     const F = S().f, mk = txMonthKey(), dsel = S()._txDay;
     const prevM = E.addMonths(mk + "-01", -1).slice(0, 7), nextM = E.addMonths(mk + "-01", 1).slice(0, 7);
     const rows = filteredTx(), tot = E.totals(rows), lim = S()._lim || 200;
+    // Riepilogo per tipologia: evita di sommare entrate e uscite in un unico totale lordo.
+    const totalIn = rows.filter((x) => x.type === "in").reduce((s, x) => s + (Number(x.gross) || 0), 0);
+    const totalOut = rows.filter((x) => x.type === "out").reduce((s, x) => s + (Number(x.gross) || 0), 0);
+    const periodDifference = Math.round((totalIn - totalOut) * 100) / 100;
     const cats = S().categories.filter((c) => !F.type || c.type === F.type);
     const nFilters = ["paid", "period", "accountId", "deptId", "categoryId", "ref", "q"].filter((k) => F[k]).length + (dsel ? 1 : 0);
     // totali calendario: stessi filtri, senza giorno selezionato
@@ -248,8 +252,7 @@ window.GA = window.GA || {};
           <label>${t("tx.ref")}<input data-f="ref" value="${esc(F.ref)}" list="refList"><datalist id="refList">${Array.from(new Set(S().tx.map((x) => x.ref).filter(Boolean))).sort().map((r) => `<option value="${esc(r)}">`).join("")}</datalist></label>
           <div class="full btn-row"><button class="btn ghost sm" data-freset>${t("a.reset")}</button>${U().isAdmin() ? `<button class="btn ghost sm" data-defvat>${t("tx.defaultVat")}</button>` : ""}<button class="btn ghost sm" data-export="xlsx">${I("download")}${t("a.exportXlsx")}</button></div>
         </div></details>
-      <div class="totals card"><div><span class="label">${t("tx.gross")}</span><b>${M(tot.gross)}</b></div><div><span class="label">${t("tx.net")}</span><b>${M(tot.net)}</b></div>
-        ${F.type !== "out" ? `<div><span class="label">${t("tx.vatAmt")}</span><b>${M(tot.vat)}</b></div>` : ""}${F.type === "out" ? `<div><span class="label">${t("tx.dedAmt")}</span><b>${M(tot.ded)}</b></div>` : ""}</div>
+      <div class="totals card"><div><span class="label">${t("tx.ins")}</span><b>${M(totalIn)}</b></div><div><span class="label">${t("tx.outs")}</span><b>${M(totalOut)}</b></div><div><span class="label">${t("tx.result")}</span><b>${M(periodDifference)}</b></div></div>
       ${rows.length ? `<div class="card txlist full-list"><div class="tx head"><span></span><span></span><span class="tx-main">${t("tx.desc")}</span><span class="tx-col">${t("tx.date")}</span><span class="tx-col num">${t("tx.vat")}</span><span class="tx-col num">${t("tx.net")}</span><span class="tx-amt">${t("tx.gross")}</span></div>
         ${renderTxGroups(rows, lim, false)}${rows.length > lim ? `<button class="btn ghost block" data-more>+ ${rows.length - lim}</button>` : ""}</div>
         <p class="muted small center">${t("tx.sort")} · ${t("tx.planHint")}</p>` : `<div class="card empty-state">${I("list", "big")}<p>${t("m.empty")}</p><button class="btn primary" data-new>${I("plus")}${t("tx.newIn")}</button></div>`}`;
