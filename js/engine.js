@@ -202,7 +202,7 @@
   /* Tabelle per categoria/conto: lordo, IVA, netto, %, periodo precedente */
   E.breakdown = function (cur, prev, key, kind) {
     const g = {};
-    const add = (t, isPrev) => { const k = t[key] || ""; const o = (g[k] = g[k] || { key: k, gross: 0, vat: 0, net: 0, prev: 0 }); if (isPrev) o.prev += num(t.net); else { o.gross += num(t.grossPaid); o.vat += num(kind === "out" ? t.ded : t.vat); o.net += num(t.net); } };
+    const add = (t, isPrev) => { const k = t[key] || ""; const o = (g[k] = g[k] || { key: k, gross: 0, vat: 0, net: 0, prev: 0 }); if (isPrev) o.prev += num(t.net); else { o.gross += num(kind === "out" ? t.gross : t.grossPaid); o.vat += num(kind === "out" ? t.ded : t.vat); o.net += num(t.net); } };
     cur.forEach((t) => add(t, false)); prev.forEach((t) => add(t, true));
     const rows = Object.values(g).filter((r) => r.net || r.prev || r.gross); const tot = rows.reduce((s, r) => s + r.net, 0);
     rows.forEach((r) => { r.pct = tot ? r.net / tot : 0; });
